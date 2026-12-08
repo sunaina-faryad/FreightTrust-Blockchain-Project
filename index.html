@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreightTrust</title>
+<meta name="claude:search" content="FreightTrust is a working prototype of a permissioned blockchain that verifies freight carriers and blocks double brokering. After a demo sign-in, a person reads the project overview, runs guided scenarios across broker, carrier, shipper and verifier roles, signs transactions in a wallet prompt, inspects four validator nodes and a block explorer, and views the system design and the Solidity smart contract. It looks like a dispatch control room.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a university blockchain prototype presented to a professor, calm and exact
+   IDEA a freight dispatch control room wired to a consortium ledger
+   PICTURE the live chain strip and four validator nodes holding the same ledger
+   COLOUR white ground, steel panels, black ink, signal blue support, alarm red for fraud
+   TYPE Inter Tight display + Inter text, mono only for hashes and code
+   LAYOUT top bar + page nav; each page a band; stacks on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--panel:light-dark(#eef1f4,#1f2429);--steel:light-dark(#d5dbe0,#2c333a);--ink:light-dark(#0d1114,#eef2f5);--mute:light-dark(#56616b,#9aa6b1);--line:light-dark(#d5dbe0,#323a42);--blue:light-dark(#1d5fd1,#6ea2ff);--red:light-dark(#d81f14,#ff5a4f);--redbg:light-dark(#fde8e6,#3a1d1b);--okbg:light-dark(#e6eefc,#1c2a40)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.mono,code,pre{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:13px}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{opacity:.88}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{min-height:34px;padding:0 11px;font-size:13px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%;font-size:16px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--steel);white-space:nowrap}
+.tag.ok{background:var(--okbg);color:var(--blue)}.tag.bad{background:var(--redbg);color:var(--red)}.tag.ink{background:var(--ink);color:var(--bg)}
+.sub{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+th{font-size:12px;color:var(--mute);font-weight:600}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}}
+@keyframes pop{from{transform:translateY(8px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.lside{background:#0d1114;color:#eef2f5;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:28px}
+.lside h1{font-size:clamp(36px,4.6vw,56px)}
+.lside .dom{color:#aab5bf;margin-top:10px;max-width:40ch}
+.lchain{display:flex;gap:10px;align-items:center}
+.lchain div{flex:1;min-height:84px;border-radius:10px;background:#1f2429;border:1px solid #323a42;padding:10px;font-size:12px;color:#aab5bf}
+.lchain div b{display:block;color:#fff;font-size:15px;font-family:"Inter Tight",sans-serif}
+.lchain div.f{background:#d81f14;border-color:#d81f14;color:#fff}
+.lchain i{width:14px;height:2px;background:#56616b;flex:none}
+.lside p{color:#aab5bf;max-width:52ch;margin:14px 0 0}
+.team{font-size:13px;color:#aab5bf;line-height:1.7}
+.team b{color:#fff}
+.lform{display:grid;place-items:center;padding:32px 20px}
+.lform form{width:min(380px,100%)}
+.lform h2{font-size:32px;margin-bottom:6px}
+.hint{margin-top:16px;padding:12px 14px;border-radius:8px;background:var(--panel);font-size:14px}
+.err{color:var(--red);font-size:14px;min-height:20px;margin-top:8px}
+@media(max-width:760px){#login{grid-template-columns:1fr}.lchain div:nth-of-type(4){display:none}.lchain i:nth-of-type(3){display:none}}
+</style>
+<section id="login">
+  <div class="lside">
+    <div><h1>FreightTrust</h1><div class="dom">Blockchain-Based Carrier Verification and Double-Brokering Fraud Prevention System for Freight Logistics</div></div>
+    <div>
+      <div class="lchain"><div><b>#1</b>Carrier verified</div><i></i><div><b>#2</b>Load booked</div><i></i><div class="f"><b>#3</b>Fraud blocked</div><i></i><div><b>#4</b>Carrier paid</div></div>
+      <p>A permissioned ledger shared by brokers, carriers and shippers. Every action is signed by a wallet, sealed into a block and checked by every node.</p>
+    </div>
+    <div class="team">Section A2<br><b>Muhammad Hussain</b> S2024376022 · <b>Muhammad Hur</b> S2024376023 · <b>Sunaina Faryad</b> S2024376152</div>
+  </div>
+  <div class="lform">
+    <form id="lf" autocomplete="off">
+      <h2>Sign in</h2>
+      <div class="sub" style="font-size:15px">FreightTrust consortium console</div>
+      <label for="u">Username</label><input id="u" autocomplete="username">
+      <label for="p">Password</label><input id="p" type="password" autocomplete="current-password">
+      <button class="btn" style="width:100%;margin-top:18px;justify-content:center" id="lb">Sign in</button>
+      <div class="err" id="le"></div>
+      <div class="hint">Demo login: <b>admin</b> / <b>demo123</b></div>
+    </form>
+  </div>
+</section>
+
+<style>
+#app{display:none}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:10px max(3vw,16px) 0;background:var(--bg);position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.brand h1{font-size:22px}
+.health{font-size:13px;font-weight:600;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--blue)}.dot.bad{background:var(--red)}
+.top .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.top select{width:auto;min-width:240px;font-weight:600}
+nav{flex-basis:100%;display:flex;gap:2px;overflow-x:auto}
+nav a{flex:none;padding:10px 14px;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+nav a.on{color:var(--ink);border-color:var(--ink)}
+@media(max-width:600px){.top{position:static}.top select{min-width:0;flex:1}}
+.page{padding:22px max(3vw,16px) 48px;max-width:1440px;margin:0 auto}
+.page[hidden]{display:none}
+.ph{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.ph h2{font-size:clamp(26px,3vw,36px)}
+.card{background:var(--panel);border-radius:12px;padding:16px}
+.card h3{font-size:18px;margin-bottom:4px}
+</style>
+<div id="app">
+<header class="top">
+  <div class="brand"><h1>FreightTrust</h1><span class="health" id="health"><span class="dot"></span>Network in consensus</span></div>
+  <div class="r">
+    <label for="who" style="margin:0">Acting as</label>
+    <select id="who"></select>
+    <button class="btn ghost sm" id="reset">Reset demo</button>
+    <button class="btn ghost sm" id="logout">Sign out</button>
+  </div>
+  <nav id="nav">
+    <a href="#overview" data-pg="overview">Overview</a>
+    <a href="#demo" data-pg="demo">Live demo</a>
+    <a href="#network" data-pg="network">Network &amp; ledger</a>
+    <a href="#design" data-pg="design">System design</a>
+    <a href="#contract" data-pg="contract">Smart contract</a>
+  </nav>
+</header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.hero h2{font-size:clamp(28px,3.4vw,44px);max-width:22ch}
+.hero .dom{margin-top:10px;color:var(--mute)}
+.members{display:grid;gap:6px;margin-top:16px}
+.members div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0}
+.frauds{display:grid;gap:12px}
+.fr{border-radius:12px;padding:16px;background:#0d1114;color:#eef2f5}
+.fr.r{background:var(--red);color:#fff}
+.fr h3{font-size:20px;margin-bottom:6px}
+.fr p{margin:0;font-size:14px;opacity:.9}
+.obj{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:12px}
+.obj .card{display:flex;flex-direction:column;gap:8px;margin-top:0}
+.obj .card b{font-family:"Inter Tight",sans-serif;font-size:28px;line-height:1}
+.obj a{color:var(--blue);font-weight:600;text-decoration:none;margin-top:auto}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:28px}
+.sec{margin-top:28px}
+.sec>h3{font-size:22px;margin-bottom:10px}
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.checks li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px}
+.checks li::before{content:"✓";width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:12px;font-weight:700}
+@media(max-width:900px){.hero,.two{grid-template-columns:1fr}}
+</style>
+<section class="page" id="pg-overview" hidden>
+  <div class="hero">
+    <div>
+      <h2>Blockchain-Based Carrier Verification and Double-Brokering Fraud Prevention</h2>
+      <div class="dom">Domain: Logistics and Supply Chain Management (Freight Brokerage) · Section A2</div>
+      <div class="members">
+        <div><span>Muhammad Hussain</span><span class="mono">S2024376022</span></div>
+        <div><span>Muhammad Hur</span><span class="mono">S2024376023</span></div>
+        <div><span>Sunaina Faryad</span><span class="mono">S2024376152</span></div>
+      </div>
+      <p style="max-width:62ch">Brokers, shippers and carriers keep separate records joined by emails, phone calls and PDF rate confirmations that are easy to forge. FreightTrust gives them one shared, signed, tamper-evident record of who a carrier is and who really hauled each load.</p>
+      <a class="btn" href="#demo" style="text-decoration:none">Open the live demo</a>
+    </div>
+    <div class="frauds">
+      <div class="fr"><h3>Identity theft</h3><p>A scammer uses a real carrier's MC/DOT number and a lookalike email, books a load, then steals the cargo or the payment.</p></div>
+      <div class="fr r"><h3>Double brokering</h3><p>A fake "carrier" books a load, secretly re-brokers it to a real carrier for less, collects payment and disappears. The real carrier goes unpaid.</p></div>
+      <div class="card"><b style="font-family:'Inter Tight',Inter,sans-serif;font-size:18px">Who is hurt</b><div class="sub" style="font-size:14px">Small carriers and owner-operators who go unpaid, brokers who pay the wrong party, shippers whose goods are delayed or stolen, and dispatchers who verify every partner by hand.</div></div>
+    </div>
+  </div>
+
+  <div class="sec"><h3>Objectives, and where each one is shown</h3>
+    <div class="obj" id="objs"></div>
+  </div>
+
+  <div class="two">
+    <div><h3 style="font-size:22px;margin-bottom:10px">Why blockchain instead of a database</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Need</th><th>Conventional database</th><th>FreightTrust blockchain</th></tr></thead><tbody id="why"></tbody></table></div>
+      <p class="sub" style="font-size:14px">The core problem is a lack of trust between independent, competing companies. That is where a shared ledger adds value over a database one company owns.</p>
+    </div>
+    <div><h3 style="font-size:22px;margin-bottom:10px">Planned scope, delivered</h3>
+      <ul class="checks" id="scope"></ul>
+      <p class="sub" style="margin-top:14px">Out of scope, as proposed: real money, FMCSA database integration, GPS hardware and production deployment. Payments use test tokens (tETH).</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;max-width:560px;width:100%}
+.strip h3{font-size:16px;margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.chain{display:flex;overflow-x:auto;padding-bottom:10px}
+.blk{flex:none;width:178px;border-radius:10px;background:var(--panel);border:1px solid var(--line);padding:11px 12px}
+.blk.new{animation:pop .4s ease}
+.blk.fraud{border-color:var(--red);background:var(--redbg)}.blk.rev{border-style:dashed}
+.blk b{font:700 14px "Inter Tight",sans-serif;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk .n{font-size:12px;color:var(--mute);display:flex;justify-content:space-between}
+.blk .who{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk .mono{font-size:11px;color:var(--mute);display:block;margin-top:4px}
+.link{flex:none;width:22px;align-self:center;height:2px;background:var(--steel)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 18px}
+.kpi{border-top:3px solid var(--ink);padding:8px 2px 0}
+.kpi.r{border-color:var(--red)}
+.kpi .v{font:700 clamp(26px,3vw,34px) "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:13px;color:var(--mute)}
+.main{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+.card+.card{margin-top:16px}
+.scen{display:grid;gap:8px;margin-top:12px}
+.scen button{text-align:left;width:100%}
+.scen button span{font-size:12px;opacity:.75;font-weight:400}
+.steps{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.steps li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;font-size:14px;color:var(--mute)}
+.steps li i{width:22px;height:22px;border-radius:50%;border:2px solid var(--steel);display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700}
+.steps li.run{color:var(--ink)}.steps li.run i{border-color:var(--blue);color:var(--blue)}
+.steps li.done{color:var(--ink)}.steps li.done i{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.steps li.bad{color:var(--red)}.steps li.bad i{background:var(--red);border-color:var(--red);color:#fff}
+.steps li small{display:block;color:var(--mute);font-size:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.res{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--bg);font-size:14px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;min-height:44px;cursor:pointer;color:var(--mute);font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--ink);border-color:var(--ink)}
+.empty{color:var(--mute);padding:16px 0}
+</style>
+<section class="page" id="pg-demo" hidden>
+  <div class="ph">
+    <h2>Live demo</h2>
+    <form class="search" id="qf"><input id="q" placeholder="Check a carrier by MC number, or a load like #1" aria-label="Check a carrier or load"><button class="btn">Check</button></form>
+  </div>
+  <div class="strip">
+    <h3>Live blockchain <span class="sub">Each block holds one signed transaction, the hash of the block before it, and a validator's seal</span></h3>
+    <div class="chain" id="chain"></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="main">
+    <aside>
+      <div class="card">
+        <h3>Guided demo</h3>
+        <div class="sub">Runs each scenario step by step, switches roles and signs for you</div>
+        <div class="scen">
+          <button class="btn" data-s="normal">1 · Normal load <span>delivered and paid</span></button>
+          <button class="btn red" data-s="double">2 · Double brokering <span>detected and blocked</span></button>
+          <button class="btn ghost" data-s="fake">3 · Fake carrier <span>stolen MC number</span></button>
+          <button class="btn ghost" data-s="tamper">4 · Tamper test <span>a node edits its copy</span></button>
+        </div>
+        <ol class="steps" id="steps"></ol>
+      </div>
+      <div class="card" id="actions"></div>
+    </aside>
+    <section>
+      <div class="tabs" id="tabs">
+        <button data-t="loads" class="on">Load board</button>
+        <button data-t="carriers">Carrier registry</button>
+      </div>
+      <div data-p="loads"><div class="scroll"><table class="stack"><thead><tr><th>Load</th><th>Route</th><th style="text-align:right">Rate</th><th>Carrier</th><th>Status</th><th style="text-align:right">Fraud</th><th>Actions</th></tr></thead><tbody id="loads"></tbody></table></div></div>
+      <div data-p="carriers" hidden><div class="scroll"><table class="stack"><thead><tr><th>Company</th><th>MC / DOT</th><th>Wallet</th><th>Status</th><th style="text-align:right">Loads</th><th style="text-align:right">Flags</th><th></th></tr></thead><tbody id="carriers"></tbody></table></div></div>
+    </section>
+  </div>
+</section>
+
+<style>
+.nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.node{border-radius:12px;padding:14px;background:var(--panel);border:2px solid transparent}
+.node.bad{border-color:var(--red);background:var(--redbg)}
+.node h3{font-size:17px}
+.node .h{font-size:28px;font:700 30px "Inter Tight",sans-serif;margin-top:8px}
+.node .mono{font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0 6px}
+.ev{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ev .bn{font:700 18px "Inter Tight",sans-serif}
+.ev.fraud .t{color:var(--red)}
+.ev .t{font-weight:600}
+.ev .mono{color:var(--mute);font-size:12px;overflow-wrap:anywhere}
+</style>
+<section class="page" id="pg-network" hidden>
+  <div class="ph"><h2>Network &amp; ledger</h2><span class="sub">Permissioned consortium · Proof of Authority · 4 validator nodes</span></div>
+  <div class="nodes" id="nodes"></div>
+  <div class="ctl">
+    <button class="btn sm" id="verify">Verify all nodes</button>
+    <button class="btn sm red" id="tamper">A node edits its own copy</button>
+    <button class="btn sm ghost" id="resync">Re-sync from consensus</button>
+    <span class="sub" id="vres"></span>
+  </div>
+  <h3 style="font-size:20px;margin:18px 0 4px">Block explorer</h3>
+  <div class="sub">Agreed chain, newest first. Each transaction is signed by the sender's wallet; each block is sealed by the validator whose turn it was.</div>
+  <div id="ledger"></div>
+</section>
+
+<style>
+.dg{background:var(--panel);border-radius:12px;padding:12px}
+.dg svg{display:block;width:100%;min-width:640px;height:auto}
+.dg text{font-family:Inter,sans-serif;font-size:13px;fill:var(--ink)}
+.dg .t{font:600 14px "Inter Tight",sans-serif}
+.dg .m{fill:var(--mute);font-size:12px}
+.dg .bx{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.dg .dk{fill:var(--ink)}.dg .dk+text,.dg text.w{fill:var(--bg)}
+.dg .rd{fill:var(--red)}.dg text.rw{fill:#fff}
+.dg .ln{stroke:var(--mute);stroke-width:1.6;fill:none}
+.dg .lr{stroke:var(--red);stroke-width:1.6;fill:none;stroke-dasharray:5 4}
+.dg .ar{fill:var(--mute)}
+</style>
+<section class="page" id="pg-design" hidden>
+  <div class="ph"><h2>System design</h2></div>
+  <h3 style="font-size:20px;margin-bottom:8px">Architecture</h3>
+  <div class="dg scroll"><svg viewBox="0 0 960 360" role="img" aria-label="Architecture diagram">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ar"/></marker></defs>
+    <text x="20" y="28" class="t">Users</text>
+    <g id="users"></g>
+    <rect x="250" y="40" width="200" height="300" rx="12" class="bx"/>
+    <text x="270" y="70" class="t">Web app</text>
+    <text x="270" y="96">Role dashboards</text><text x="270" y="120">Wallet: ECDSA P-256 keys</text><text x="270" y="144">Signs every transaction</text><text x="270" y="168">Hashes Bill of Lading</text><text x="270" y="192">MC / load lookup</text>
+    <text x="270" y="290" class="m">Off-chain: BOL files stay</text><text x="270" y="306" class="m">here; only their hash</text><text x="270" y="322" class="m">goes on-chain</text>
+    <rect x="510" y="40" width="430" height="280" rx="12" class="dk"/>
+    <text x="530" y="70" class="t w">Permissioned FreightTrust network</text>
+    <text x="530" y="92" class="w" style="font-size:12px">Proof of Authority: validators take turns sealing blocks</text>
+    <g id="vals"></g>
+    <rect x="530" y="240" width="390" height="62" rx="8" class="rd"/>
+    <text x="548" y="266" class="t rw">FreightTrust smart contract</text>
+    <text x="548" y="288" class="rw" style="font-size:12px">Identity · Load lifecycle · Escrow · Fraud flags</text>
+    <path d="M200 180H246" class="ln" marker-end="url(#a)"/><path d="M450 180H506" class="ln" marker-end="url(#a)"/>
+    <text x="456" y="170" class="m">signed tx</text>
+  </svg></div>
+
+  <div class="two">
+    <div><h3 style="font-size:20px;margin-bottom:8px">Actors and roles</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Actor</th><th>Can do on-chain</th></tr></thead><tbody id="roles"></tbody></table></div>
+    </div>
+    <div><h3 style="font-size:20px;margin-bottom:8px">Load lifecycle (state diagram)</h3>
+      <div class="dg scroll"><svg viewBox="0 0 640 330" role="img" aria-label="Load lifecycle state diagram" style="min-width:600px">
+        <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ar"/></marker></defs>
+        <g id="states"></g>
+      </svg></div>
+      <p class="sub" style="font-size:14px">Any wallet other than the booked carrier that calls pickup or delivery leaves the state unchanged and records a FraudAttempt on the load and on the wallet.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.code{background:#0d1114;color:#dfe6ec;border-radius:12px;padding:16px;max-height:640px;overflow:auto;margin:0;font-size:12.5px;line-height:1.6}
+.code .c{color:#7f8c97}.code .k{color:#8fb8ff}.code .f{color:#ff8a80}
+.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
+.tests li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;font-size:14px}
+.tests li::before{content:"✓";color:var(--blue);font-weight:700}
+</style>
+<section class="page" id="pg-contract" hidden>
+  <div class="ph"><h2>Smart contract</h2><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sub">contracts/FreightTrust.sol · Solidity 0.8.24 · 358 lines</span><button class="btn sm" id="copy">Copy code</button></div></div>
+  <div class="main" style="grid-template-columns:minmax(0,1fr) minmax(0,340px)">
+    <pre class="code" id="sol">// SPDX-License-Identifier: MIT
+pragma solidity 0.8.24;
+
+/**
+ * @title FreightTrust
+ * @notice Blockchain-Based Carrier Verification and Double-Brokering Fraud
+ *         Prevention System for Freight Logistics.
+ *
+ * Roles
+ *  - Verifier : trusted authority (e.g. broker association) that verifies carriers.
+ *  - Broker   : posts loads and locks the freight payment in escrow.
+ *  - Carrier  : verified trucking company that books and hauls loads.
+ *  - Shipper  : owner of the goods; co-signs proof of delivery.
+ *
+ * Fraud protections
+ *  1. Impersonation : an MC number can be linked to only ONE wallet, and only a
+ *     Verifier can approve it. A scammer cannot register a stolen MC number.
+ *  2. Double brokering : a load is locked to the wallet of the carrier that
+ *     booked it. Any other wallet trying to update it or get paid is rejected
+ *     and the attempt is recorded on-chain as a fraud flag.
+ *  3. Payment : the escrowed rate is released ONLY to the booked carrier, and
+ *     only after the shipper confirms delivery.
+ */
+contract FreightTrust {
+    // ------------------------------------------------------------------
+    // Types
+    // ------------------------------------------------------------------
+
+    enum CarrierStatus { None, Pending, Verified, Suspended }
+
+    enum LoadStatus { Posted, Booked, PickedUp, Delivered, Paid, Cancelled }
+
+    struct Carrier {
+        string companyName;
+        string mcNumber;
+        string dotNumber;
+        CarrierStatus status;
+        uint256 completedLoads;
+        uint256 fraudFlags; // times this wallet attempted a blocked action
+    }
+
+    struct Load {
+        uint256 id;
+        address broker;
+        address shipper;
+        address carrier; // zero address until booked
+        string origin;
+        string destination;
+        uint256 rate; // escrowed payment in wei
+        LoadStatus status;
+        bytes32 podHash; // hash of the signed Bill of Lading / POD document
+        uint256 fraudAttempts;
+        uint256 postedAt;
+        uint256 updatedAt;
+    }
+
+    // ------------------------------------------------------------------
+    // Storage
+    // ------------------------------------------------------------------
+
+    address public owner;
+    mapping(address =&gt; bool) public isVerifier;
+    mapping(address =&gt; bool) public isBroker;
+
+    mapping(address =&gt; Carrier) private carriers;
+    mapping(string =&gt; address) public mcToWallet; // MC number -&gt; wallet
+    address[] private carrierList;
+
+    mapping(uint256 =&gt; Load) private loads;
+    uint256 public loadCount;
+
+    bool private locked; // reentrancy guard
+
+    // ------------------------------------------------------------------
+    // Events (form the tamper-proof audit trail)
+    // ------------------------------------------------------------------
+
+    event VerifierUpdated(address indexed account, bool enabled);
+    event BrokerUpdated(address indexed account, bool enabled);
+    event CarrierRegistered(address indexed wallet, string mcNumber, string dotNumber, string companyName);
+    event CarrierVerified(address indexed wallet, address indexed verifier);
+    event CarrierSuspended(address indexed wallet, address indexed verifier, string reason);
+    event LoadPosted(uint256 indexed loadId, address indexed broker, address indexed shipper, uint256 rate, string origin, string destination);
+    event LoadBooked(uint256 indexed loadId, address indexed carrier);
+    event LoadPickedUp(uint256 indexed loadId, address indexed carrier);
+    event DeliverySubmitted(uint256 indexed loadId, address indexed carrier, bytes32 podHash);
+    event DeliveryConfirmed(uint256 indexed loadId, address indexed shipper);
+    event PaymentReleased(uint256 indexed loadId, address indexed carrier, uint256 amount);
+    event LoadCancelled(uint256 indexed loadId, address indexed broker);
+    event FraudAttempt(uint256 indexed loadId, address indexed offender, string action);
+
+    // ------------------------------------------------------------------
+    // Errors
+    // ------------------------------------------------------------------
+
+    error NotOwner();
+    error NotVerifier();
+    error NotBroker();
+    error NotVerifiedCarrier();
+    error AlreadyRegistered();
+    error MCAlreadyClaimed(address existingWallet);
+    error EmptyField();
+    error InvalidAddress();
+    error InvalidLoad();
+    error WrongStatus(LoadStatus current);
+    error NotLoadBroker();
+    error NotLoadShipper();
+    error PaymentRequired();
+    error TransferFailed();
+    error Reentrancy();
+    error PODMismatch();
+
+    // ------------------------------------------------------------------
+    // Modifiers
+    // ------------------------------------------------------------------
+
+    modifier onlyOwner() {
+        if (msg.sender != owner) revert NotOwner();
+        _;
+    }
+
+    modifier onlyVerifier() {
+        if (!isVerifier[msg.sender]) revert NotVerifier();
+        _;
+    }
+
+    modifier onlyBroker() {
+        if (!isBroker[msg.sender]) revert NotBroker();
+        _;
+    }
+
+    modifier loadExists(uint256 loadId) {
+        if (loadId == 0 || loadId &gt; loadCount) revert InvalidLoad();
+        _;
+    }
+
+    modifier nonReentrant() {
+        if (locked) revert Reentrancy();
+        locked = true;
+        _;
+        locked = false;
+    }
+
+    constructor() {
+        owner = msg.sender;
+        isVerifier[msg.sender] = true;
+        emit VerifierUpdated(msg.sender, true);
+    }
+
+    // ------------------------------------------------------------------
+    // Administration
+    // ------------------------------------------------------------------
+
+    function setVerifier(address account, bool enabled) external onlyOwner {
+        if (account == address(0)) revert InvalidAddress();
+        isVerifier[account] = enabled;
+        emit VerifierUpdated(account, enabled);
+    }
+
+    function setBroker(address account, bool enabled) external onlyVerifier {
+        if (account == address(0)) revert InvalidAddress();
+        isBroker[account] = enabled;
+        emit BrokerUpdated(account, enabled);
+    }
+
+    // ------------------------------------------------------------------
+    // Carrier identity
+    // ------------------------------------------------------------------
+
+    /// @notice A carrier links its MC/DOT numbers to its wallet. Status = Pending.
+    function registerCarrier(string calldata companyName, string calldata mcNumber, string calldata dotNumber) external {
+        if (bytes(companyName).length == 0 || bytes(mcNumber).length == 0 || bytes(dotNumber).length == 0) {
+            revert EmptyField();
+        }
+        if (carriers[msg.sender].status != CarrierStatus.None) revert AlreadyRegistered();
+        address existing = mcToWallet[mcNumber];
+        if (existing != address(0)) revert MCAlreadyClaimed(existing);
+
+        carriers[msg.sender] = Carrier(companyName, mcNumber, dotNumber, CarrierStatus.Pending, 0, 0);
+        mcToWallet[mcNumber] = msg.sender;
+        carrierList.push(msg.sender);
+        emit CarrierRegistered(msg.sender, mcNumber, dotNumber, companyName);
+    }
+
+    /// @notice A verifier confirms the carrier&#x27;s MC/DOT details are genuine.
+    function verifyCarrier(address wallet) external onlyVerifier {
+        Carrier storage c = carriers[wallet];
+        if (c.status == CarrierStatus.None) revert NotVerifiedCarrier();
+        c.status = CarrierStatus.Verified;
+        emit CarrierVerified(wallet, msg.sender);
+    }
+
+    /// @notice A verifier suspends a carrier (e.g. confirmed fraud).
+    function suspendCarrier(address wallet, string calldata reason) external onlyVerifier {
+        Carrier storage c = carriers[wallet];
+        if (c.status == CarrierStatus.None) revert NotVerifiedCarrier();
+        c.status = CarrierStatus.Suspended;
+        emit CarrierSuspended(wallet, msg.sender, reason);
+    }
+
+    // ------------------------------------------------------------------
+    // Load lifecycle
+    // ------------------------------------------------------------------
+
+    /// @notice Broker posts a load and locks the rate in escrow (msg.value).
+    function postLoad(address shipper, string calldata origin, string calldata destination)
+        external
+        payable
+        onlyBroker
+        returns (uint256 loadId)
+    {
+        if (shipper == address(0)) revert InvalidAddress();
+        if (bytes(origin).length == 0 || bytes(destination).length == 0) revert EmptyField();
+        if (msg.value == 0) revert PaymentRequired();
+
+        loadId = ++loadCount;
+        Load storage l = loads[loadId];
+        l.id = loadId;
+        l.broker = msg.sender;
+        l.shipper = shipper;
+        l.origin = origin;
+        l.destination = destination;
+        l.rate = msg.value;
+        l.status = LoadStatus.Posted;
+        l.postedAt = block.timestamp;
+        l.updatedAt = block.timestamp;
+
+        emit LoadPosted(loadId, msg.sender, shipper, msg.value, origin, destination);
+    }
+
+    /// @notice A verified carrier books a posted load. The load is now locked to its wallet.
+    function bookLoad(uint256 loadId) external loadExists(loadId) {
+        if (carriers[msg.sender].status != CarrierStatus.Verified) revert NotVerifiedCarrier();
+        Load storage l = loads[loadId];
+        if (l.status != LoadStatus.Posted) revert WrongStatus(l.status);
+
+        l.carrier = msg.sender;
+        l.status = LoadStatus.Booked;
+        l.updatedAt = block.timestamp;
+        emit LoadBooked(loadId, msg.sender);
+    }
+
+    /// @notice Booked carrier confirms pickup. Any other wallet is flagged.
+    /// @return accepted false if the caller is not the booked carrier.
+    function confirmPickup(uint256 loadId) external loadExists(loadId) returns (bool accepted) {
+        Load storage l = loads[loadId];
+        if (msg.sender != l.carrier) {
+            _flagFraud(l, &quot;PICKUP_BY_UNAUTHORIZED_WALLET&quot;);
+            return false;
+        }
+        if (l.status != LoadStatus.Booked) revert WrongStatus(l.status);
+
+        l.status = LoadStatus.PickedUp;
+        l.updatedAt = block.timestamp;
+        emit LoadPickedUp(loadId, msg.sender);
+        return true;
+    }
+
+    /// @notice Booked carrier submits the hash of the signed proof of delivery.
+    ///         Any other wallet (e.g. a double broker or the real hauler hired
+    ///         behind the broker&#x27;s back) is rejected and flagged.
+    /// @return accepted false if the caller is not the booked carrier.
+    function submitDelivery(uint256 loadId, bytes32 podHash) external loadExists(loadId) returns (bool accepted) {
+        Load storage l = loads[loadId];
+        if (msg.sender != l.carrier) {
+            _flagFraud(l, &quot;DELIVERY_BY_UNAUTHORIZED_WALLET&quot;);
+            return false;
+        }
+        if (l.status != LoadStatus.PickedUp) revert WrongStatus(l.status);
+        if (podHash == bytes32(0)) revert EmptyField();
+
+        l.podHash = podHash;
+        l.status = LoadStatus.Delivered;
+        l.updatedAt = block.timestamp;
+        emit DeliverySubmitted(loadId, msg.sender, podHash);
+        return true;
+    }
+
+    /// @notice Shipper co-signs the proof of delivery; escrow is paid to the booked carrier.
+    /// @param podHash must match the hash the carrier submitted (both parties agree on the same document).
+    function confirmDelivery(uint256 loadId, bytes32 podHash) external loadExists(loadId) nonReentrant {
+        Load storage l = loads[loadId];
+        if (msg.sender != l.shipper) revert NotLoadShipper();
+        if (l.status != LoadStatus.Delivered) revert WrongStatus(l.status);
+        if (podHash != l.podHash) revert PODMismatch();
+
+        // Effects before interaction (checks-effects-interactions)
+        l.status = LoadStatus.Paid;
+        l.updatedAt = block.timestamp;
+        uint256 amount = l.rate;
+        address payee = l.carrier;
+        carriers[payee].completedLoads += 1;
+
+        emit DeliveryConfirmed(loadId, msg.sender);
+
+        (bool ok, ) = payable(payee).call{value: amount}(&quot;&quot;);
+        if (!ok) revert TransferFailed();
+        emit PaymentReleased(loadId, payee, amount);
+    }
+
+    /// @notice Broker cancels a load that has not been picked up; escrow is refunded.
+    function cancelLoad(uint256 loadId) external loadExists(loadId) nonReentrant {
+        Load storage l = loads[loadId];
+        if (msg.sender != l.broker) revert NotLoadBroker();
+        if (l.status != LoadStatus.Posted &amp;&amp; l.status != LoadStatus.Booked) revert WrongStatus(l.status);
+
+        l.status = LoadStatus.Cancelled;
+        l.updatedAt = block.timestamp;
+        uint256 amount = l.rate;
+        emit LoadCancelled(loadId, msg.sender);
+
+        (bool ok, ) = payable(l.broker).call{value: amount}(&quot;&quot;);
+        if (!ok) revert TransferFailed();
+    }
+
+    // ------------------------------------------------------------------
+    // Internal
+    // ------------------------------------------------------------------
+
+    function _flagFraud(Load storage l, string memory action) internal {
+        l.fraudAttempts += 1;
+        if (carriers[msg.sender].status != CarrierStatus.None) {
+            carriers[msg.sender].fraudFlags += 1;
+        }
+        emit FraudAttempt(l.id, msg.sender, action);
+    }
+
+    // ------------------------------------------------------------------
+    // Views (verification lookups for brokers)
+    // ------------------------------------------------------------------
+
+    function getCarrier(address wallet) external view returns (Carrier memory) {
+        return carriers[wallet];
+    }
+
+    /// @notice Look up a carrier by MC number: who owns it and is it verified?
+    function verifyByMC(string calldata mcNumber)
+        external
+        view
+        returns (address wallet, bool verified, Carrier memory info)
+    {
+        wallet = mcToWallet[mcNumber];
+        info = carriers[wallet];
+        verified = info.status == CarrierStatus.Verified;
+    }
+
+    function getLoad(uint256 loadId) external view loadExists(loadId) returns (Load memory) {
+        return loads[loadId];
+    }
+
+    function getCarrierCount() external view returns (uint256) {
+        return carrierList.length;
+    }
+
+    function getCarrierAt(uint256 index) external view returns (address) {
+        return carrierList[index];
+    }
+}</pre>
+    <aside>
+      <div class="card"><h3>Hardhat test run</h3><div class="sub">npx hardhat test · <b style="color:var(--blue)">20 passing</b></div><ul class="tests"><li>registers a carrier as Pending, then a verifier verifies it</li><li>blocks impersonation: a second wallet cannot claim an MC number already in use</li><li>only verifiers can verify carriers</li><li>rejects duplicate and empty registrations</li><li>looks a carrier up by MC number</li><li>a suspended carrier can no longer book loads</li><li>broker posts a load and the rate is locked in escrow</li><li>only registered brokers can post, and payment is required</li><li>unverified wallets cannot book loads</li><li>a load can only be booked once</li><li>runs the full lifecycle and pays the booked carrier automatically</li><li>flags a different wallet trying to confirm pickup or submit delivery</li><li>flags unknown wallets too</li><li>only the load&#x27;s shipper can confirm delivery</li><li>the shipper&#x27;s POD hash must match the carrier&#x27;s</li><li>steps must happen in order</li><li>a load cannot be paid twice</li><li>broker can cancel before pickup and gets the escrow back</li><li>cannot cancel after pickup, and only the load&#x27;s broker can cancel</li><li>rejects invalid load ids</li></ul></div>
+      <div class="card"><h3>How the demo maps to the contract</h3><div class="sub" style="font-size:14px">The live demo runs the same rules, function names and error names as this contract, inside a browser-based permissioned chain. The contract itself is compiled and tested on a local Hardhat Ethereum network.</div></div>
+    </aside>
+  </div>
+</section>
+</div>
+
+<style>
+#ov{position:fixed;inset:0;background:rgba(10,13,16,.55);display:none;place-items:center;padding:16px;z-index:20}
+#ov.on{display:grid}
+.mod{background:var(--bg);color:var(--ink);border-radius:14px;width:min(560px,100%);max-height:90vh;overflow:auto;padding:20px;box-shadow:0 16px 48px rgba(0,0,0,.35);animation:pop .25s}
+.mod h3{font-size:22px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:14px 0;font-size:14px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
+.wal{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.wal i{width:34px;height:34px;border-radius:9px;background:var(--ink);display:grid;place-items:center;color:var(--bg);font-style:normal;font-weight:700}
+.tl{list-style:none;padding:0;margin:12px 0 0;border-left:2px solid var(--steel)}
+.tl li{position:relative;padding:0 0 12px 16px;font-size:14px}
+.tl li::before{content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--ink)}
+.tl li.f::before{background:var(--red)}.tl li.f b{color:var(--red)}
+.mb{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+#toasts{position:fixed;right:16px;bottom:16px;left:16px;display:grid;justify-items:end;gap:8px;z-index:30;pointer-events:none}
+.toast{max-width:420px;padding:12px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:pop .3s}
+.toast.bad{background:var(--red);color:#fff}
+</style>
+<div id="ov"><div class="mod" id="mod" role="dialog" aria-modal="true"></div></div>
+<div id="toasts"></div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const enc = (s) => new TextEncoder().encode(s);
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const unhex = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
+const sha = async (s) => hex(await crypto.subtle.digest("SHA-256", typeof s === "string" ? enc(s) : s));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const short = (h) => (h ? h.slice(0, 6) + "…" + h.slice(-4) : "—");
+const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const ALG = { name: "ECDSA", hash: "SHA-256" };
+const UNIT = "tETH";
+
+// ---------- static content ----------
+const OBJS = [
+  ["1", "Tamper-proof digital identity for verified carriers and brokers, linked to MC/DOT numbers and a cryptographic wallet.", "#demo", "Carrier registry and identity cards"],
+  ["2", "Every load step (posted, booked, picked up, delivered, paid) recorded as a signed, time-stamped transaction.", "#network", "Block explorer"],
+  ["3", "A smart contract that only lets the carrier who signed the booking submit delivery and get paid.", "#demo", "Scenario 2: double brokering"],
+  ["4", "A web interface where a broker checks a carrier's identity and a load's full history in seconds.", "#demo", "Check box on the live demo"],
+];
+$("objs").innerHTML = OBJS.map(([n, t, h, w]) => `<div class="card"><b>${n}</b><div>${t}</div><a href="${h}">Shown in: ${w} →</a></div>`).join("");
+const WHY = [
+  ["Shared record across competing companies", "One owner controls and can edit the data", "Every validator holds the same ledger; no single owner"],
+  ["Tamper-proof load history", "An admin can alter or delete records", "Append-only, hash-linked blocks; any edit is detected"],
+  ["Proof of who did what", "Passwords can be stolen or shared", "Every action is signed with the party's private key"],
+  ["Payment only to the real carrier", "Relies on manual checks by staff", "The smart contract enforces it automatically"],
+  ["Audit trail for disputes", "Each company's records may disagree", "One agreed, time-stamped history"],
+];
+$("why").innerHTML = WHY.map(([a, b, c]) => `<tr><td data-l="Need"><b>${a}</b></td><td data-l="Database">${b}</td><td data-l="Blockchain">${c}</td></tr>`).join("");
+$("scope").innerHTML = [
+  "System design: architecture diagram, actors and roles, load lifecycle state diagram",
+  "Solidity smart contract for registration, booking, delivery confirmation and payment release",
+  "Contract compiled and tested on a local Hardhat Ethereum network (20 passing tests)",
+  "Web front end for broker, carrier, shipper and verifier roles, with a wallet that signs every action",
+  "Demo: normal load delivered and paid; double brokering and impersonation rejected",
+  "Extra: four validator nodes and a tamper test that proves edits are caught",
+].map((s) => `<li>${s}</li>`).join("");
+$("roles").innerHTML = [
+  ["Verifier (FreightTrust Admin)", "Approves brokers; verifies or suspends carriers after checking MC/DOT"],
+  ["Broker (Lakeside Brokerage)", "Posts loads and locks the rate in escrow; cancels before pickup"],
+  ["Carrier (Honest Hauling, QuickBook, Real Hauler)", "Registers MC/DOT to its wallet; books, picks up and delivers loads"],
+  ["Shipper / receiver (Midwest Goods Co.)", "Co-signs the proof of delivery, which releases payment"],
+  ["Validator nodes (4)", "Keep a full copy of the ledger and take turns sealing blocks"],
+].map(([a, b]) => `<tr><td data-l="Actor"><b>${a}</b></td><td data-l="Can do">${b}</td></tr>`).join("");
+
+// diagrams
+$("users").innerHTML = ["Broker", "Carrier", "Shipper", "Verifier"].map((u, i) =>
+  `<rect x="20" y="${44 + i * 70}" width="180" height="54" rx="10" class="bx"/><text x="38" y="${77 + i * 70}" class="t">${u}</text>`).join("");
+$("vals").innerHTML = ["FreightTrust Admin", "Lakeside Brokerage", "Midwest Goods Co.", "Carrier Association"].map((v, i) => {
+  const x = 530 + (i % 2) * 200, y = 110 + Math.floor(i / 2) * 62;
+  return `<rect x="${x}" y="${y}" width="186" height="50" rx="8" fill="#2c333a"/><text x="${x + 14}" y="${y + 22}" class="w" style="font-weight:600">${v}</text><text x="${x + 14}" y="${y + 40}" class="w" style="font-size:11px;opacity:.75">validator · full ledger</text>`;
+}).join("");
+{
+  const S = [["Posted", 20, 50], ["Booked", 260, 50], ["Picked up", 500, 50], ["Delivered", 500, 190], ["Paid", 260, 190], ["Cancelled", 20, 190]];
+  let g = S.map(([n, x, y]) => `<rect x="${x}" y="${y}" width="120" height="46" rx="23" class="${n === "Paid" ? "dk" : "bx"}"/><text x="${x + 60}" y="${y + 28}" text-anchor="middle" class="t ${n === "Paid" ? "w" : ""}">${n}</text>`).join("");
+  const L = [[140, 73, 256, 73, 198, 64, "middle", "bookLoad"], [380, 73, 496, 73, 438, 64, "middle", "confirmPickup"], [560, 96, 560, 186, 552, 146, "end", "submitDelivery"], [500, 213, 384, 213, 442, 204, "middle", "confirmDelivery"]];
+  g += L.map(([a, b, c, d, tx, ty, an, t]) => `<path d="M${a} ${b}L${c} ${d}" class="ln" marker-end="url(#b)"/><text x="${tx}" y="${ty}" text-anchor="${an}" class="m">${t}</text>`).join("");
+  g += `<path d="M80 96L80 186" class="ln" marker-end="url(#b)"/><path d="M300 96L130 192" class="ln" marker-end="url(#b)"/><text x="80" y="256" class="m" text-anchor="middle">cancelLoad (refund)</text>`;
+  g += `<path d="M300 50C300 12 345 12 340 46" class="lr" marker-end="url(#b)"/><path d="M540 50C540 12 585 12 580 46" class="lr" marker-end="url(#b)"/>`;
+  g += `<path d="M20 290H56" class="lr"/><text x="64" y="294" class="m" style="fill:var(--red)">another wallet calls pickup or delivery → FraudAttempt, state unchanged</text>`;
+  g += `<text x="20" y="318" class="m">Paid releases escrow to the booked carrier only; the shipper's POD hash must match the carrier's</text>`;
+  $("states").innerHTML = g;
+}
+{
+  const src = $("sol").textContent;
+  $("sol").innerHTML = esc(src).split("\n").map((l) => {
+    if (/^\s*(\/\/|\*|\/\*)/.test(l)) return `<span class="c">${l}</span>`;
+    return l.replace(/\b(function|contract|struct|enum|event|error|modifier|mapping|returns|external|internal|view|payable|require|revert|emit|if|return|memory|calldata|storage|constructor)\b/g, '<span class="k">$1</span>')
+      .replace(/\b(FraudAttempt|_flagFraud|PaymentReleased|MCAlreadyClaimed)\b/g, '<span class="f">$1</span>');
+  }).join("\n");
+  $("copy").onclick = async () => { try { await navigator.clipboard.writeText(src); toast("Contract copied"); } catch { toast("Copy blocked by the browser", "bad"); } };
+}
+
+// ---------- accounts ----------
+const PEOPLE = [
+  { k: "verifier", name: "FreightTrust Admin", role: "Verifier" },
+  { k: "broker", name: "Lakeside Brokerage", role: "Broker" },
+  { k: "shipper", name: "Midwest Goods Co.", role: "Shipper" },
+  { k: "honest", name: "Honest Hauling LLC", role: "Carrier" },
+  { k: "quick", name: "QuickBook Freight LLC", role: "Carrier" },
+  { k: "real", name: "Real Hauler Inc", role: "Carrier" },
+  { k: "scam", name: "Unknown wallet", role: "No role" },
+  { k: "assoc", name: "Carrier Association", role: "Validator", hidden: true },
+];
+const VALS = ["verifier", "broker", "shipper", "assoc"];
+let A, byAddr, S, chain, nodes, busy = false, shown = 0, tampered = null;
+
+async function makeAccounts() {
+  A = {}; byAddr = {};
+  for (const p of PEOPLE) {
+    const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const raw = await crypto.subtle.exportKey("raw", kp.publicKey);
+    const fp = await sha(raw);
+    A[p.k] = { ...p, addr: "0x" + fp.slice(0, 40), pub: hex(raw), kp, nonce: 0, bal: 100 };
+    byAddr[A[p.k].addr] = A[p.k];
+  }
+}
+const nameOf = (a) => byAddr[a]?.name || short(a);
+
+// ---------- smart contract (same rules as FreightTrust.sol) ----------
+const LS = ["Posted", "Booked", "Picked up", "Delivered", "Paid", "Cancelled"];
+const CS = ["None", "Pending", "Verified", "Suspended"];
+class Revert extends Error {}
+const need = (c, e) => { if (!c) throw new Revert(e); };
+const fresh = () => ({ isVerifier: { [A.verifier.addr]: true }, isBroker: {}, carriers: {}, mcTo: {}, loads: [], escrow: 0 });
+const C = {
+  setBroker(s, [w]) { need(S.isVerifier[s], "NotVerifier"); S.isBroker[w] = true; return [["BrokerUpdated", `${nameOf(w)} approved`]]; },
+  registerCarrier(s, [name, mc, dot], b) {
+    need(name && mc && dot, "EmptyField"); need(!S.carriers[s], "AlreadyRegistered");
+    need(!S.mcTo[mc], `MCAlreadyClaimed(${nameOf(S.mcTo[mc] || "")})`);
+    S.carriers[s] = { name, mc, dot, st: 1, done: 0, flags: 0, regBlock: b, verBlock: null, verBy: null }; S.mcTo[mc] = s;
+    return [["CarrierRegistered", `${name} · ${mc} · ${dot}`]];
+  },
+  verifyCarrier(s, [w], b) { need(S.isVerifier[s], "NotVerifier"); need(S.carriers[w], "NotVerifiedCarrier"); Object.assign(S.carriers[w], { st: 2, verBlock: b, verBy: s }); return [["CarrierVerified", `${nameOf(w)} by ${nameOf(s)}`]]; },
+  suspendCarrier(s, [w, why]) { need(S.isVerifier[s], "NotVerifier"); need(S.carriers[w], "NotVerifiedCarrier"); S.carriers[w].st = 3; return [["CarrierSuspended", `${nameOf(w)} · ${why}`]]; },
+  postLoad(s, [shipper, from, to, rate]) {
+    need(S.isBroker[s], "NotBroker"); need(from && to, "EmptyField"); need(rate > 0, "PaymentRequired"); need(byAddr[s].bal >= rate, "InsufficientFunds");
+    byAddr[s].bal -= rate; S.escrow += rate;
+    const id = S.loads.length + 1;
+    S.loads.push({ id, broker: s, shipper, carrier: null, from, to, rate, st: 0, pod: null, fraud: 0 });
+    return [["LoadPosted", `Load #${id} ${from} → ${to} · ${rate} ${UNIT} locked in escrow`]];
+  },
+  bookLoad(s, [id]) { const l = S.loads[id - 1]; need(l, "InvalidLoad"); need(S.carriers[s]?.st === 2, "NotVerifiedCarrier"); need(l.st === 0, `WrongStatus(${LS[l.st]})`); l.carrier = s; l.st = 1; return [["LoadBooked", `Load #${id} locked to ${nameOf(s)}`]]; },
+  confirmPickup(s, [id]) { const l = S.loads[id - 1]; need(l, "InvalidLoad"); if (s !== l.carrier) return flag(l, s, "PICKUP_BY_UNAUTHORIZED_WALLET"); need(l.st === 1, `WrongStatus(${LS[l.st]})`); l.st = 2; return [["LoadPickedUp", `Load #${id} · ${nameOf(s)}`]]; },
+  submitDelivery(s, [id, pod]) { const l = S.loads[id - 1]; need(l, "InvalidLoad"); if (s !== l.carrier) return flag(l, s, "DELIVERY_BY_UNAUTHORIZED_WALLET"); need(l.st === 2, `WrongStatus(${LS[l.st]})`); need(pod, "EmptyField"); l.pod = pod; l.st = 3; return [["DeliverySubmitted", `Load #${id} · POD ${short(pod)}`]]; },
+  confirmDelivery(s, [id, pod]) {
+    const l = S.loads[id - 1]; need(l, "InvalidLoad"); need(s === l.shipper, "NotLoadShipper"); need(l.st === 3, `WrongStatus(${LS[l.st]})`); need(pod === l.pod, "PODMismatch");
+    l.st = 4; S.escrow -= l.rate; byAddr[l.carrier].bal += l.rate; S.carriers[l.carrier].done++;
+    return [["DeliveryConfirmed", `Load #${id} · ${nameOf(s)}`], ["PaymentReleased", `${l.rate} ${UNIT} paid to ${nameOf(l.carrier)}`]];
+  },
+  cancelLoad(s, [id]) { const l = S.loads[id - 1]; need(l, "InvalidLoad"); need(s === l.broker, "NotLoadBroker"); need(l.st <= 1, `WrongStatus(${LS[l.st]})`); l.st = 5; S.escrow -= l.rate; byAddr[s].bal += l.rate; return [["LoadCancelled", `Load #${id} · ${l.rate} ${UNIT} refunded to broker`]]; },
+};
+function flag(l, s, action) { l.fraud++; if (S.carriers[s]) S.carriers[s].flags++; return [["FraudAttempt", `Load #${l.id} · ${action} by ${nameOf(s)}`]]; }
+
+// ---------- chain: sign → execute → hash → seal → replicate ----------
+const blockText = (b) => JSON.stringify([b.n, b.ts, b.prev, b.tx, b.val]);
+const txBody = (t) => JSON.stringify({ from: t.from, fn: t.fn, args: t.args, nonce: t.nonce, ts: t.ts });
+async function seal(b) { b.hash = await sha(blockText(b)); b.seal = hex(await crypto.subtle.sign(ALG, A[b.val].kp.privateKey, enc(b.hash))); }
+async function genesis() {
+  const b = { n: 0, ts: Date.now(), prev: "0".repeat(64), val: "verifier", tx: { from: A.verifier.addr, fn: "deploy", args: ["FreightTrust"], ts: Date.now(), status: "Success", events: [["ContractDeployed", "FreightTrust consortium started"]] } };
+  await seal(b); chain = [b]; nodes = VALS.map((k) => ({ k, chain: [structuredClone(b)] }));
+}
+async function send(k, fn, args, quiet) {
+  const a = A[k];
+  const tx = { from: a.addr, fn, args, nonce: a.nonce++, ts: Date.now() };
+  tx.sig = hex(await crypto.subtle.sign(ALG, a.kp.privateKey, enc(txBody(tx))));
+  const n = chain.length;
+  try { tx.events = C[fn](a.addr, args, n); tx.status = "Success"; } catch (e) { if (!(e instanceof Revert)) throw e; tx.status = "Reverted"; tx.error = e.message; tx.events = []; }
+  const b = { n, ts: Date.now(), prev: chain[n - 1].hash, val: VALS[n % VALS.length], tx };
+  await seal(b);
+  if (Object.keys(nodeCheck).length) { nodeCheck = {}; $("vres").textContent = ""; }
+  chain.push(b); nodes.forEach((nd) => { if (nd.chain.length === n) nd.chain.push(structuredClone(b)); });
+  const fraud = tx.events.some((e) => e[0] === "FraudAttempt");
+  if (!quiet) {
+    if (tx.error) toast(`Rejected by contract: ${tx.error} · block #${n}`, "bad");
+    else if (fraud) toast(`Blocked and flagged: ${tx.events[0][1]}`, "bad");
+    else toast(tx.events.map((e) => e[0]).join(" + ") + ` · block #${n}`);
+  }
+  render();
+  return { ok: !tx.error, fraud, error: tx.error, block: b };
+}
+async function verifyCopy(arr) {
+  for (let i = 0; i < arr.length; i++) {
+    const b = arr[i];
+    if ((await sha(blockText(b))) !== b.hash) return { ok: false, at: i, why: "its contents no longer match its hash" };
+    if (i && b.prev !== arr[i - 1].hash) return { ok: false, at: i, why: "it no longer links to the block before it" };
+    if (!(await crypto.subtle.verify(ALG, A[b.val].kp.publicKey, unhex(b.seal), enc(b.hash)))) return { ok: false, at: i, why: "the validator seal does not match" };
+    if (i && !(await crypto.subtle.verify(ALG, byAddr[b.tx.from].kp.publicKey, unhex(b.tx.sig), enc(txBody(b.tx))))) return { ok: false, at: i, why: "the sender's signature does not match" };
+  }
+  return { ok: true };
+}
+let nodeCheck = {};
+async function verifyNetwork() {
+  nodeCheck = {};
+  for (const nd of nodes) nodeCheck[nd.k] = await verifyCopy(nd.chain);
+  const good = nodes.filter((nd) => nodeCheck[nd.k].ok);
+  const bad = nodes.filter((nd) => !nodeCheck[nd.k].ok);
+  $("vres").textContent = bad.length
+    ? `${bad.map((nd) => A[nd.k].name).join(", ")}: block #${nodeCheck[bad[0].k].at} is invalid because ${nodeCheck[bad[0].k].why}. ${good.length} of ${nodes.length} nodes still agree, so the network rejects that copy.`
+    : `All ${nodes.length} nodes verified ${chain.length} blocks: hashes, links, seals and signatures match.`;
+  bad.length ? toast(`Tampering detected on ${A[bad[0].k].name}'s copy`, "bad") : toast("All nodes in consensus");
+  render();
+  return { ok: !bad.length, bad };
+}
+function tamperNode(k = "broker") {
+  const nd = nodes.find((x) => x.k === k);
+  let i = nd.chain.map((b) => b.tx.fn).lastIndexOf("postLoad");
+  if (i < 1) i = nd.chain.map((b) => b.tx.fn).lastIndexOf("verifyCarrier");
+  const t = nd.chain[i].tx;
+  if (t.fn === "postLoad") t.args = [t.args[0], t.args[1], t.args[2], 0.1]; else t.args = [A.scam.addr];
+  tampered = { k, i };
+  toast(`${A[k].name} edited block #${i} in its own copy`, "bad"); render();
+  return i;
+}
+function resync() {
+  for (const nd of nodes) nd.chain = chain.map((b) => structuredClone(b));
+  tampered = null; nodeCheck = {}; render();
+}
+
+async function boot() {
+  busy = true; tampered = null; nodeCheck = {}; shown = 0;
+  await makeAccounts(); S = fresh(); await genesis();
+  $("who").innerHTML = PEOPLE.filter((p) => !p.hidden).map((p) => `<option value="${p.k}">${esc(p.name)} · ${p.role}</option>`).join("");
+  $("who").value = "broker";
+  await send("verifier", "setBroker", [A.broker.addr], true);
+  for (const [k, mc, dot] of [["honest", "MC-123456", "DOT-7654321"], ["quick", "MC-555000", "DOT-5550001"], ["real", "MC-777888", "DOT-1112223"]]) {
+    await send(k, "registerCarrier", [A[k].name, mc, dot], true);
+    await send("verifier", "verifyCarrier", [A[k].addr], true);
+  }
+  $("steps").innerHTML = ""; $("vres").textContent = ""; busy = false; render();
+}
+
+// ---------- rendering ----------
+const me = () => A[$("who").value] || A.broker;
+function render() {
+  if (!chain) return;
+  $("chain").innerHTML = chain.slice(-14).map((b, i) => {
+    const f = b.tx.events.some((e) => e[0] === "FraudAttempt"), rv = b.tx.status === "Reverted";
+    return (i ? '<span class="link"></span>' : "") + `<div class="blk ${b.n >= shown ? "new" : ""} ${f ? "fraud" : ""} ${rv ? "rev" : ""}">
+      <div class="n"><span>Block #${b.n}</span><span>${f ? "Fraud" : rv ? "Rejected" : clock(b.ts)}</span></div>
+      <b>${esc(b.tx.fn)}</b><span class="who">${esc(nameOf(b.tx.from))}</span>
+      <span class="mono">hash ${b.hash.slice(0, 12)}…</span><span class="mono">prev ${b.prev.slice(0, 12)}…</span></div>`;
+  }).join("");
+  shown = chain.length;
+  const c = $("chain"); c.scrollLeft = c.scrollWidth;
+
+  const blocked = S.loads.reduce((t, l) => t + l.fraud, 0) + chain.filter((b) => b.tx.status === "Reverted").length;
+  $("kpis").innerHTML = [["Blocks on chain", chain.length], ["Loads paid", S.loads.filter((l) => l.st === 4).length], [`${UNIT} held in escrow`, S.escrow.toFixed(2)], ["Fraud attempts blocked", blocked, "r"]]
+    .map(([l, v, r]) => `<div class="kpi ${r || ""}"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+
+  const badNode = nodes.find((nd) => nodeCheck[nd.k] && !nodeCheck[nd.k].ok);
+  $("health").innerHTML = badNode ? `<span class="dot bad"></span>${esc(A[badNode.k].name)} out of consensus` : tampered ? '<span class="dot bad"></span>Unverified edit on one node' : '<span class="dot"></span>Network in consensus';
+
+  const m = me(), mc = S.carriers[m.addr];
+  $("loads").innerHTML = S.loads.slice().reverse().map((l) => {
+    const act = [];
+    if (l.st === 0 && mc?.st === 2) act.push(`<button class="btn sm" data-a="bookLoad" data-id="${l.id}">Book</button>`);
+    if (l.st === 1 && mc) act.push(`<button class="btn sm ${l.carrier === m.addr ? "" : "ghost"}" data-a="confirmPickup" data-id="${l.id}">Pickup</button>`);
+    if ((l.st === 2 || (l.st === 1 && l.carrier !== m.addr)) && mc) act.push(`<button class="btn sm ${l.carrier === m.addr ? "" : "ghost"}" data-a="submitDelivery" data-id="${l.id}">Deliver</button>`);
+    if (l.st === 3 && l.shipper === m.addr) act.push(`<button class="btn sm" data-a="confirmDelivery" data-id="${l.id}">Confirm delivery</button>`);
+    if (l.st <= 1 && l.broker === m.addr) act.push(`<button class="btn sm ghost" data-a="cancelLoad" data-id="${l.id}">Cancel</button>`);
+    act.push(`<button class="btn sm ghost" data-h="${l.id}">History</button>`);
+    return `<tr><td data-l="Load">#${l.id}</td><td data-l="Route">${esc(l.from)} → ${esc(l.to)}</td><td data-l="Rate" class="num">${l.rate} ${UNIT}</td>
+      <td data-l="Carrier">${l.carrier ? esc(nameOf(l.carrier)) : "—"}</td><td data-l="Status"><span class="tag ${l.st === 4 ? "ink" : l.st === 5 ? "" : "ok"}">${LS[l.st]}</span></td>
+      <td data-l="Fraud" class="num">${l.fraud ? `<span class="tag bad">${l.fraud}</span>` : "0"}</td><td data-l="Actions">${act.join(" ")}</td></tr>`;
+  }).join("") || '<tr><td colspan="7" class="empty">No loads yet. Run a guided demo, or post a load as the broker.</td></tr>';
+
+  $("carriers").innerHTML = Object.entries(S.carriers).map(([w, k]) => `<tr><td data-l="Company"><b>${esc(k.name)}</b></td>
+    <td data-l="MC / DOT" class="mono">${esc(k.mc)}<br>${esc(k.dot)}</td><td data-l="Wallet" class="mono">${short(w)}</td>
+    <td data-l="Status"><span class="tag ${k.st === 2 ? "ok" : k.st === 3 ? "bad" : ""}">${CS[k.st]}</span></td>
+    <td data-l="Loads" class="num">${k.done}</td><td data-l="Flags" class="num">${k.flags ? `<span class="tag bad">${k.flags}</span>` : "0"}</td>
+    <td data-l=""><button class="btn sm ghost" data-id-w="${w}">Identity</button></td></tr>`).join("");
+
+  $("nodes").innerHTML = nodes.map((nd) => {
+    const chk = nodeCheck[nd.k], bad = chk && !chk.ok, head = nd.chain[nd.chain.length - 1];
+    return `<div class="node ${bad ? "bad" : ""}"><div class="sub">Validator node</div><h3>${esc(A[nd.k].name)}</h3>
+      <div class="h">${nd.chain.length} blocks</div>
+      <div class="mono">head ${head.hash.slice(0, 20)}…</div>
+      <div style="margin-top:8px">${bad ? `<span class="tag bad">Rejected · block #${chk.at} invalid</span>` : chk ? '<span class="tag ok">Verified · in consensus</span>' : tampered?.k === nd.k ? '<span class="tag bad">Edited locally</span>' : '<span class="tag">In sync</span>'}</div></div>`;
+  }).join("");
+
+  $("ledger").innerHTML = chain.slice().reverse().map((b) => {
+    const t = b.tx, f = t.events.some((e) => e[0] === "FraudAttempt");
+    const ev = t.error ? `Rejected: ${esc(t.error)}` : t.events.map((e) => `${e[0]} · ${esc(e[1])}`).join("<br>");
+    const args = (t.args || []).map((x) => typeof x === "string" && x.startsWith("0x") && x.length === 42 ? nameOf(x) : typeof x === "string" && x.length > 40 ? short(x) : x);
+    return `<div class="ev ${f || t.error ? "fraud" : ""}"><div class="bn">#${b.n}</div><div>
+      <div class="t">${esc(t.fn)}(${esc(args.join(", "))})</div><div>${ev}</div>
+      <div class="sub">Signed by ${esc(nameOf(t.from))} · sealed by ${esc(A[b.val].name)} · ${new Date(b.ts).toLocaleString()}</div>
+      <div class="mono">hash ${b.hash}<br>prev ${b.prev}${t.sig ? "<br>tx signature " + t.sig.slice(0, 40) + "…" : ""}</div></div></div>`;
+  }).join("");
+
+  renderActions();
+}
+
+function renderActions() {
+  const m = me(), mc = S.carriers[m.addr];
+  let body = "";
+  if (m.k === "broker") body = `<label for="f1">Origin</label><input id="f1" value="Houston, TX"><label for="f2">Destination</label><input id="f2" value="Memphis, TN">
+    <label for="f3">Rate (${UNIT}, locked in escrow)</label><input id="f3" type="number" min="0" step="0.1" value="2">
+    <button class="btn" style="margin-top:12px;width:100%;justify-content:center" id="doPost">Post load</button>`;
+  else if (m.k === "verifier") body = `<label for="v1">Carrier</label><select id="v1">${Object.entries(S.carriers).map(([w, k]) => `<option value="${w}">${esc(k.name)} · ${CS[k.st]}</option>`).join("")}</select>
+    <div class="row2" style="margin-top:12px"><button class="btn" id="doVer" style="justify-content:center">Verify</button><button class="btn red" id="doSus" style="justify-content:center">Suspend</button></div>`;
+  else if (m.k === "shipper") body = `<div class="res">Confirm a delivered load from the load board. You will hash the same Bill of Lading the carrier hashed; payment goes only to the booked carrier.</div>`;
+  else if (!mc) body = `<div class="res">This wallet is not a registered carrier.</div><label for="r1">Company name</label><input id="r1" value="Honest Hauling LLC">
+    <div class="row2"><div><label for="r2">MC number</label><input id="r2" value="MC-123456"></div><div><label for="r3">DOT number</label><input id="r3" value="DOT-7654321"></div></div>
+    <button class="btn" style="margin-top:12px;width:100%;justify-content:center" id="doReg">Register as carrier</button>`;
+  else body = `<div class="res"><span class="tag ${mc.st === 2 ? "ok" : "bad"}">${CS[mc.st]}</span> ${esc(mc.mc)} · ${esc(mc.dot)}<br>${mc.done} loads completed · ${mc.flags} fraud flags</div>
+    <div class="sub" style="margin-top:10px">Book, pick up and deliver from the load board. Only the wallet that booked a load can move it forward.</div>`;
+  $("actions").innerHTML = `<h3>${esc(m.name)}</h3><div class="sub">${m.role} · wallet <span class="mono">${short(m.addr)}</span> · ${m.bal.toFixed(2)} ${UNIT}</div>` + body;
+  const on = (id, f) => $(id) && ($(id).onclick = f);
+  on("doPost", () => act("broker", "postLoad", [A.shipper.addr, $("f1").value.trim(), $("f2").value.trim(), Number($("f3").value)]));
+  on("doVer", () => act("verifier", "verifyCarrier", [$("v1").value]));
+  on("doSus", () => act("verifier", "suspendCarrier", [$("v1").value, "Confirmed fraud"]));
+  on("doReg", () => act(m.k, "registerCarrier", [$("r1").value.trim(), $("r2").value.trim(), $("r3").value.trim()]));
+}
+
+// ---------- modals: wallet signature, proof of delivery, identity, history ----------
+let modalDone = null;
+function openModal(html) { $("mod").innerHTML = html; $("ov").classList.add("on"); }
+function closeModal(v) { $("ov").classList.remove("on"); const d = modalDone; modalDone = null; d && d(v); }
+$("ov").addEventListener("click", (e) => { if (e.target === $("ov")) closeModal(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("ov").classList.contains("on")) closeModal(false); });
+const fmtArgs = (args) => args.map((x) => typeof x === "string" && x.startsWith("0x") && x.length === 42 ? `${nameOf(x)} (${short(x)})` : typeof x === "string" && x.length > 40 ? short(x) : x);
+function walletPrompt(k, fn, args, auto) {
+  const a = A[k];
+  openModal(`<div class="wal"><i>FT</i><div><b>FreightTrust Wallet</b><div class="sub">Signature request · FreightTrust consortium</div></div></div>
+    <h3>${esc(fn)}</h3><dl class="kv"><dt>Account</dt><dd>${esc(a.name)}<br><span class="mono">${a.addr}</span></dd>
+    <dt>Contract</dt><dd>FreightTrust</dd><dt>Parameters</dt><dd>${esc(fmtArgs(args).join(", ")) || "—"}</dd>
+    <dt>Nonce</dt><dd>${a.nonce}</dd><dt>Signature</dt><dd>ECDSA P-256 over SHA-256 of the transaction</dd></dl>
+    <div class="mb">${auto ? '<span class="sub">Signing…</span>' : '<button class="btn ghost" id="mNo">Reject</button><button class="btn" id="mYes">Sign and send</button>'}</div>`);
+  return new Promise((res) => {
+    modalDone = res;
+    if (auto) setTimeout(() => closeModal(true), 650);
+    else { $("mYes").onclick = () => closeModal(true); $("mNo").onclick = () => closeModal(false); $("mYes").focus(); }
+  });
+}
+const bolText = (id) => `Bill of Lading FT-${1000 + id}\nShipper: Midwest Goods Co.\nGoods received in good condition.\nSigned by receiver`;
+async function podPrompt(id, who) {
+  openModal(`<h3>Proof of delivery · load #${id}</h3><div class="sub">${who === "shipper" ? "Hash the Bill of Lading you received. It must match the carrier's hash." : "Hash the signed Bill of Lading. Only the hash goes on-chain."}</div>
+    <label for="bol">Bill of Lading text</label><textarea id="bol" rows="4">${esc(bolText(id))}</textarea>
+    <label for="bolf">Or choose the scanned file</label><input id="bolf" type="file">
+    <dl class="kv"><dt>SHA-256</dt><dd class="mono" id="bolh">…</dd></dl>
+    <div class="mb"><button class="btn ghost" id="mNo">Cancel</button><button class="btn" id="mYes">Use this hash</button></div>`);
+  let h = "";
+  const upd = async () => { h = "0x" + (await sha($("bol").value)); $("bolh").textContent = h; };
+  $("bol").oninput = upd; await upd();
+  $("bolf").onchange = async () => { const f = $("bolf").files[0]; if (f) { h = "0x" + (await sha(await f.arrayBuffer())); $("bolh").textContent = h + " (" + f.name + ")"; } };
+  return new Promise((res) => { modalDone = res; $("mYes").onclick = () => closeModal(h); $("mNo").onclick = () => closeModal(false); });
+}
+function showIdentity(w) {
+  const k = S.carriers[w], a = byAddr[w];
+  if (!k) return toast("No carrier holds that MC number", "bad");
+  openModal(`<div class="wal"><i>ID</i><div><b>Carrier identity</b><div class="sub">Read from the ledger</div></div></div><h3>${esc(k.name)}</h3>
+    <dl class="kv"><dt>Status</dt><dd><span class="tag ${k.st === 2 ? "ok" : k.st === 3 ? "bad" : ""}">${CS[k.st]}</span></dd>
+    <dt>MC number</dt><dd>${esc(k.mc)}</dd><dt>DOT number</dt><dd>${esc(k.dot)}</dd>
+    <dt>Wallet</dt><dd class="mono">${w}</dd><dt>Public key</dt><dd class="mono">${a ? a.pub.slice(0, 48) + "…" : "—"}</dd>
+    <dt>Registered</dt><dd>Block #${k.regBlock}</dd><dt>Verified</dt><dd>${k.verBlock ? `Block #${k.verBlock} by ${esc(nameOf(k.verBy))}` : "Not yet"}</dd>
+    <dt>Loads paid</dt><dd>${k.done}</dd><dt>Fraud flags</dt><dd>${k.flags ? `<span class="tag bad">${k.flags}</span>` : "0"}</dd></dl>
+    <div class="sub">Only accept this carrier if the booking is signed by the wallet above.</div>
+    <div class="mb"><button class="btn" id="mYes">Close</button></div>`);
+  $("mYes").onclick = () => closeModal(true);
+}
+function showHistory(id) {
+  const l = S.loads[id - 1];
+  if (!l) return toast(`Load #${id} does not exist`, "bad");
+  const rows = chain.filter((b) => (b.tx.fn === "postLoad" && b.tx.events[0]?.[1].startsWith(`Load #${id} `)) || (b.tx.fn !== "postLoad" && b.tx.args?.[0] === id));
+  openModal(`<div class="wal"><i>#${id}</i><div><b>Load history</b><div class="sub">Every signed step, read from the ledger</div></div></div>
+    <h3>${esc(l.from)} → ${esc(l.to)}</h3><dl class="kv"><dt>Status</dt><dd><span class="tag ${l.st === 4 ? "ink" : "ok"}">${LS[l.st]}</span></dd><dt>Rate</dt><dd>${l.rate} ${UNIT}</dd>
+    <dt>Broker</dt><dd>${esc(nameOf(l.broker))}</dd><dt>Booked by</dt><dd>${l.carrier ? esc(nameOf(l.carrier)) : "—"}</dd><dt>Fraud attempts</dt><dd>${l.fraud}</dd>${l.pod ? `<dt>POD hash</dt><dd class="mono">${l.pod}</dd>` : ""}</dl>
+    <ol class="tl">${rows.map((b) => { const f = b.tx.events.some((e) => e[0] === "FraudAttempt") || b.tx.error;
+      return `<li class="${f ? "f" : ""}"><b>${esc(b.tx.error ? "Rejected: " + b.tx.error : b.tx.events.map((e) => e[0]).join(" + "))}</b><br><span class="sub">${esc(b.tx.fn)} · signed by ${esc(nameOf(b.tx.from))} · block #${b.n} · ${clock(b.ts)}</span></li>`; }).join("")}</ol>
+    <div class="mb"><button class="btn" id="mYes">Close</button></div>`);
+  $("mYes").onclick = () => closeModal(true);
+}
+
+async function act(k, fn, args) {
+  if (busy) return; busy = true;
+  try { if (await walletPrompt(k, fn, args, false)) await send(k, fn, args); else toast("Signature rejected in wallet"); }
+  finally { busy = false; render(); }
+}
+$("loads").addEventListener("click", async (e) => {
+  const h = e.target.closest("button[data-h]"); if (h) return showHistory(Number(h.dataset.h));
+  const b = e.target.closest("button[data-a]"); if (!b || busy) return;
+  const id = Number(b.dataset.id), fn = b.dataset.a, k = me().k;
+  if (fn === "submitDelivery" || fn === "confirmDelivery") {
+    busy = true; const pod = await podPrompt(id, k); busy = false;
+    if (pod) act(k, fn, [id, pod]);
+  } else act(k, fn, [id]);
+});
+$("carriers").addEventListener("click", (e) => { const b = e.target.closest("button[data-id-w]"); if (b) showIdentity(b.dataset.idW); });
+$("qf").addEventListener("submit", (e) => {
+  e.preventDefault(); const q = $("q").value.trim();
+  const m = q.match(/^#?\s*(\d+)$/);
+  if (m) return showHistory(Number(m[1]));
+  const mcN = q.toUpperCase().replace(/^MC\s*-?\s*/, "MC-");
+  showIdentity(S.mcTo[mcN]);
+});
+
+// ---------- guided scenarios ----------
+const LAST = () => S.loads.length;
+const podOf = async (id) => "0x" + (await sha(bolText(id)));
+const SC = {
+  normal: [
+    ["broker", "Broker posts Dallas, TX → Atlanta, GA and locks 1.5 tETH in escrow", "postLoad", () => [A.shipper.addr, "Dallas, TX", "Atlanta, GA", 1.5]],
+    ["honest", "Honest Hauling books the load with its private key; the load is locked to its wallet", "bookLoad", () => [LAST()]],
+    ["honest", "Honest Hauling signs the pickup", "confirmPickup", () => [LAST()]],
+    ["honest", "Honest Hauling submits the SHA-256 hash of the signed Bill of Lading", "submitDelivery", async () => [LAST(), await podOf(LAST())]],
+    ["shipper", "Shipper co-signs the same hash; the contract pays the carrier automatically", "confirmDelivery", async () => [LAST(), await podOf(LAST())]],
+  ],
+  double: [
+    ["broker", "Broker posts Chicago, IL → Denver, CO for 1.5 tETH", "postLoad", () => [A.shipper.addr, "Chicago, IL", "Denver, CO", 1.5]],
+    ["quick", "QuickBook Freight books the load", "bookLoad", () => [LAST()]],
+    ["quick", "QuickBook secretly re-brokers it to Real Hauler for less money (off-chain)", null],
+    ["real", "Real Hauler tries to sign the pickup", "confirmPickup", () => [LAST()]],
+    ["real", "Real Hauler tries to submit delivery to get paid", "submitDelivery", async () => [LAST(), await podOf(LAST())]],
+    ["shipper", "Shipper tries to release payment", "confirmDelivery", async () => [LAST(), await podOf(LAST())]],
+    ["verifier", "Verifier suspends QuickBook Freight for double brokering", "suspendCarrier", () => [A.quick.addr, "Double brokering"]],
+    ["broker", "Broker cancels the load; the escrow comes back", "cancelLoad", () => [LAST()]],
+  ],
+  fake: [
+    ["scam", "A scammer registers as Honest Hauling using its real MC number", "registerCarrier", () => ["Honest Hauling LLC", "MC-123456", "DOT-7654321"]],
+    ["scam", "The scammer tries to book a load anyway", "bookLoad", () => [Math.max(LAST(), 1)]],
+    ["broker", "Broker checks MC-123456 and sees the real, verified owner", async () => { showIdentity(S.mcTo["MC-123456"]); await sleep(1600); closeModal(true); return { ok: true, note: "Verified owner: Honest Hauling LLC · wallet " + short(S.mcTo["MC-123456"]) }; }],
+  ],
+  tamper: [
+    ["broker", "Lakeside Brokerage edits an old block in its own copy to lower a rate", async () => { const i = tamperNode("broker"); return { ok: true, note: `Block #${i} edited on one node` }; }],
+    ["verifier", "Every node re-checks hashes, links, seals and signatures", async () => { location.hash = "network"; const r = await verifyNetwork(); return { ok: r.ok, note: r.ok ? "" : $("vres").textContent }; }],
+    ["verifier", "The other nodes still agree, so the edited copy is replaced", async () => { resync(); await verifyNetwork(); return { ok: true, note: "All nodes back in consensus" }; }],
+  ],
+};
+document.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => scenario(b.dataset.s));
+async function scenario(name) {
+  if (busy) return; busy = true;
+  document.querySelectorAll("[data-s]").forEach((x) => x.disabled = true);
+  try {
+    const steps = SC[name].slice();
+    if (name === "double" && S.carriers[A.quick.addr].st !== 2) steps.unshift(["verifier", "Verifier reinstates QuickBook Freight so the scenario can run again", "verifyCarrier", () => [A.quick.addr]]);
+    if (name === "fake" && !S.loads.length) steps.unshift(["broker", "Broker posts a load for the test", "postLoad", () => [A.shipper.addr, "Phoenix, AZ", "Reno, NV", 1]]);
+    if (name !== "tamper") { location.hash = "demo"; tab("loads"); }
+    $("steps").innerHTML = steps.map((s, i) => `<li><i>${i + 1}</i><span>${esc(s[1])}<small></small></span></li>`).join("");
+    const lis = [...$("steps").children];
+    for (let i = 0; i < steps.length; i++) {
+      const [who, , fn, argf] = steps[i];
+      $("who").value = who; render(); lis[i].className = "run";
+      await sleep(450);
+      let r;
+      if (typeof fn === "string") { const args = await argf(); await walletPrompt(who, fn, args, true); r = await send(who, fn, args); }
+      else if (typeof fn === "function") r = await fn();
+      else { await sleep(500); r = { ok: true, note: "No transaction: this happens off the ledger" }; }
+      const bad = r.fraud || r.ok === false;
+      lis[i].className = bad ? "bad" : "done";
+      lis[i].querySelector("i").textContent = bad ? "!" : "✓";
+      lis[i].querySelector("small").textContent = r.note || (r.block ? (r.error ? `Rejected: ${r.error} · block #${r.block.n}` : r.fraud ? `Blocked and flagged · block #${r.block.n}` : `Block #${r.block.n} · sealed by ${A[r.block.val].name}`) : "");
+      await sleep(600);
+    }
+  } finally {
+    document.querySelectorAll("[data-s]").forEach((x) => x.disabled = false);
+    busy = false; render();
+  }
+}
+
+// ---------- ui plumbing ----------
+function toast(msg, kind = "") { const el = document.createElement("div"); el.className = "toast " + kind; el.textContent = msg; $("toasts").appendChild(el); setTimeout(() => el.remove(), 4200); }
+function tab(t) {
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+  document.querySelectorAll("[data-p]").forEach((p) => p.hidden = p.dataset.p !== t);
+}
+document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => tab(b.dataset.t));
+const PAGES = ["overview", "demo", "network", "design", "contract"];
+function route() {
+  const pg = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
+  PAGES.forEach((p) => $("pg-" + p).hidden = p !== pg);
+  document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.pg === pg));
+}
+window.addEventListener("hashchange", route);
+$("verify").onclick = () => verifyNetwork();
+$("tamper").onclick = () => { tamperNode("broker"); $("vres").textContent = "One node changed its copy. Click Verify all nodes."; };
+$("resync").onclick = () => { resync(); verifyNetwork(); };
+$("who").onchange = () => render();
+$("reset").onclick = () => { if (!busy) boot(); };
+$("logout").onclick = () => { $("app").style.display = "none"; $("login").style.display = ""; $("p").value = ""; };
+$("lf").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if ($("u").value.trim().toLowerCase() === "admin" && $("p").value === "demo123") {
+    $("le").textContent = ""; $("login").style.display = "none"; $("app").style.display = "block"; route(); render(); window.scrollTo(0, 0);
+  } else $("le").textContent = "Wrong username or password. Use the demo login below.";
+});
+if (!window.crypto?.subtle) $("le").textContent = "This browser does not support Web Crypto, which the wallet needs.";
+else boot();
+}
+</script>
+</body>
+</html>
